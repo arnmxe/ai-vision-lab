@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Vision Lab</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0f16;--panel:#111926;--line:#1f2b3d;--ink:#e6eefc;--mute:#8a9bb5;--cy:#22d3ee;--grn:#4ade80;--pk:#f472b6;--am:#fbbf24}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Space Grotesk",system-ui,sans-serif}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+main{max-width:1180px;margin:0 auto;padding:26px 22px 50px}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+h1{margin:0;font-size:clamp(28px,5vw,44px);letter-spacing:-.02em;line-height:1}
+h1 span{color:var(--cy)}
+.head p{margin:8px 0 0;color:var(--mute);max-width:560px;line-height:1.5}
+.btn{font:700 14px "Space Grotesk";border:0;border-radius:10px;padding:12px 18px;cursor:pointer;background:var(--cy);color:#001a20}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+.stage{position:relative;aspect-ratio:4/3;background:#000;border-radius:10px;overflow:hidden}
+.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.over{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:#000c;line-height:1.55}
+.over p{max-width:360px;margin:0 0 16px;color:var(--mute)}
+.err{color:#ff7b7b;font-size:13px;margin-top:10px}
+.stat{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute);margin-top:10px;flex-wrap:wrap}
+.dot{width:9px;height:9px;border-radius:50%;background:#44546d}.dot.on{background:var(--grn);box-shadow:0 0 0 4px #4ade8033}
+.stat .sp{flex:1}
+h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;margin:16px 0 10px;color:var(--mute);font-weight:700}
+h2:first-child{margin-top:2px}
+.ctl{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--mute)}
+.ctl input{flex:1;accent-color:var(--cy)}
+.list{display:grid;gap:6px;min-height:40px}
+.row{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:14px;background:#0d1522;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.row i{width:10px;height:10px;border-radius:3px}
+.row em{font-style:normal;color:var(--mute);font-size:12px}
+.empty{color:var(--mute);font-size:13px;padding:6px 2px}
+.bar{display:grid;grid-template-columns:110px 1fr 36px;align-items:center;gap:10px;font-size:13px;margin-bottom:6px}
+.bar i{display:block;height:7px;border-radius:5px;background:#1a2538;overflow:hidden}
+.bar u{display:block;height:100%;width:0;background:var(--mute);transition:width .1s}
+.bar.top u{background:var(--pk)}
+.bar em{font-style:normal;color:var(--mute);text-align:right}
+.learn{background:#0d1522;border:1px solid var(--line);border-left:3px solid var(--cy);border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.55;color:#c9d6ee}
+.learn b{color:var(--cy)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12px;padding:5px 10px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+.chip.got{color:#001a20;background:var(--cy);border-color:var(--cy);font-weight:700}
+.pipe{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--mute)}
+.pipe b{background:#0d1522;border:1px solid var(--line);border-radius:8px;padding:5px 8px;color:var(--ink);font-weight:500}
+
+.rcard{position:relative;border-radius:14px;border:2px solid var(--line);background:#0d1522;min-height:230px;display:grid;place-items:center;text-align:center;padding:22px;transition:border-color .2s}
+.rcard.hit{border-color:var(--cy);background:linear-gradient(160deg,#0f2230,#0d1522)}
+.ridle{color:var(--mute);line-height:1.5}
+.ridle b{display:block;font-size:20px;color:var(--ink);margin-bottom:6px}
+.rbody{display:none}
+.rcard.hit .rbody{display:block}.rcard.hit .ridle{display:none}
+.rcard.pop .rbody{animation:pop .3s ease-out}
+@keyframes pop{from{transform:scale(.9);opacity:.3}to{transform:none;opacity:1}}
+.remo{font-size:64px;line-height:1}
+.rname{font-size:28px;font-weight:700;margin:8px 0 2px}
+.rconf{color:var(--cy);font-size:12px;font-weight:700;margin-bottom:10px}
+.rtext{color:#c9d6ee;font-size:14px;line-height:1.55;max-width:380px;margin:0 auto}
+details{margin-top:14px}summary{cursor:pointer;color:var(--mute);font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+</style>
+</head>
+<body>
+<main>
+  <div class="head">
+    <div>
+      <h1>AI Vision <span>Lab</span></h1>
+      <p>Point your camera at tech gear, make a face, or show your hand. A real neural network finds objects, expressions and gestures live, and everything runs in your browser. Your video never leaves your device.</p>
+    </div>
+    <button class="btn ghost" id="reset">Reset discoveries</button>
+  </div>
+  <div class="grid">
+    <section class="panel">
+      <div class="stage" id="stage">
+        <video id="video" playsinline muted></video>
+        <canvas id="canvas"></canvas>
+        <div class="over" id="over"><div>
+          <p>Enable your camera, then show your phone, laptop, keyboard or mouse. Try smiling too!</p>
+          <button class="btn" id="cam">Enable Camera</button>
+          <div class="err" id="err"></div>
+        </div></div>
+      </div>
+      <div class="stat"><span class="dot" id="dot"></span><span id="status">Camera off</span><span class="sp"></span><span class="mono" id="perf"></span></div>
+      <h2>How it works</h2>
+      <div class="pipe"><b>Camera frame</b>→<b>Neural network (CNN)</b>→<b>Boxes + confidence</b>→<b>Threshold filter</b>→<b>Labels drawn</b></div>
+      <h2>Confidence threshold</h2>
+      <div class="ctl"><input type="range" id="thr" min="20" max="90" value="45"><span class="mono" id="thrv">45%</span></div>
+    </section>
+    <section class="panel">
+      <div class="rcard" id="rcard">
+        <div class="ridle"><b>Waiting…</b>Show an object or make a reaction.</div>
+        <div class="rbody"><div class="remo" id="remo"></div><div class="rname" id="rname"></div><div class="rconf mono" id="rconf"></div><div class="rtext" id="rtext"></div></div>
+      </div>
+      <h2 id="discH">Discovered · 0</h2>
+      <div class="chips" id="disc"></div>
+      <details><summary>Live scores (for testing)</summary>
+        <div class="list" id="objs" style="margin:10px 0"></div>
+        <div id="bars"></div>
+      </details>
+    </section>
+  </div>
+</main>
+
+<script type="module">
+const $=id=>document.getElementById(id);
+const video=$("video"),canvas=$("canvas"),ctx=canvas.getContext("2d");
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+
+/* Friendly names + short lessons for tech-related objects */
+const INFO={
+ "cell phone":["Phone","A phone is a pocket computer. The neural network spots the rectangular screen, rounded corners and the way you hold it, learned from thousands of labelled photos."],
+ "laptop":["Laptop","Laptops are detected from a hinged screen on top of a flat keyboard base. The model learned this shape from the COCO dataset."],
+ "keyboard":["Keyboard","The grid of repeating keys is a strong texture pattern, which is exactly the kind of feature convolutional layers pick up first."],
+ "mouse":["Mouse","A small, smooth, oval object next to a keyboard. Context matters: models use surroundings as clues too."],
+ "tv":["Screen / Monitor","Monitors and TVs share the same class. A bright rectangle with a dark bezel is the key visual pattern."],
+ "remote":["Remote","Remotes are small, elongated and covered in buttons. Small objects are harder to detect, so confidence is often lower."],
+ "book":["Book","Flat rectangles with page edges. Compare this with a phone: both are rectangles, so the model has to look at finer details."],
+ "cup":["Cup","The model learned a cup from rims, handles and cylindrical shape, no matter the colour."],
+ "bottle":["Bottle","A tall, narrow shape with a cap. Bottles are common in training data, so they're usually detected well."],
+ "person":["Person","Person is the most common class in the training set, so it's the most reliable one. Try covering half of yourself and watch the confidence drop."],
+ "clock":["Clock","A circle with marks and hands. Classic pattern for shape-based detection."],
+ "scissors":["Scissors","Two crossing blades and handle loops make a distinctive silhouette."],
+ "backpack":["Backpack","Detected from its bag-like outline and straps."],
+ "chair":["Chair","Chairs vary a lot in design, so the model relies on legs, seat and back."]
+};
+const COLORS=["#22d3ee","#4ade80","#fbbf24","#a78bfa","#fb7185","#60a5fa","#f97316","#2dd4bf"];
+const colorOf=n=>COLORS[[...n].reduce((a,c)=>a+c.charCodeAt(0),0)%COLORS.length];
+const nice=n=>INFO[n]?.[0]||n.charAt(0).toUpperCase()+n.slice(1);
+
+/* Expressions from face blendshapes */
+const EXPR=["Smiling","Surprised","Winking","Eyes closed","Frowning","Eyebrows raised","Neutral"];
+const ema={};EXPR.forEach(e=>{ema[e]=0;
+  const d=document.createElement("div");d.className="bar";d.id="e_"+e.replace(/\s/g,"");
+  d.innerHTML=`<span>${e}</span><i><u></u></i><em>0</em>`;$("bars").appendChild(d)});
+
+let stream=null,hands=null,face=null,objd=null,got=new Set();
+let thr=.45;
+$("thr").oninput=e=>{thr=e.target.value/100;$("thrv").textContent=e.target.value+"%";if(objd)objd.setOptions({scoreThreshold:thr})};
+function renderDisc(){
+  $("disc").innerHTML=[...got].map(g=>`<span class="chip got">${g}</span>`).join("")||`<span class="empty">Nothing discovered yet.</span>`;
+  $("discH").textContent="Discovered · "+got.size;
+}
+$("reset").onclick=()=>{got.clear();renderDisc()};
+renderDisc();
+
+/* Load models */
+async function loadModels(){
+  $("status").textContent="Loading AI models…";
+  const V="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+  const mod=await import(V+"/vision_bundle.mjs");
+  const fs=await mod.FilesetResolver.forVisionTasks(V+"/wasm");
+  const mk=async(C,path,extra)=>{
+    try{return await C.createFromOptions(fs,{baseOptions:{modelAssetPath:path,delegate:"GPU"},runningMode:"VIDEO",...extra})}
+    catch{return await C.createFromOptions(fs,{baseOptions:{modelAssetPath:path,delegate:"CPU"},runningMode:"VIDEO",...extra})}
+  };
+  const M="https://storage.googleapis.com/mediapipe-models/";
+  objd=await mk(mod.ObjectDetector,M+"object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite",{scoreThreshold:thr,maxResults:8});
+  hands=await mk(mod.HandLandmarker,M+"hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",{numHands:2});
+  face=await mk(mod.FaceLandmarker,M+"face_landmarker/face_landmarker/float16/1/face_landmarker.task",{numFaces:1,outputFaceBlendshapes:true});
+}
+
+async function toggleCam(){
+  $("err").textContent="";
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;$("over").style.display="grid";$("dot").classList.remove("on");$("status").textContent="Camera off";$("perf").textContent="";return}
+  if(!navigator.mediaDevices?.getUserMedia){$("err").textContent="This browser can't access the camera. Use Chrome/Edge/Safari over https:// or localhost.";return}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:960},facingMode:"user"},audio:false})}
+  catch(e){$("err").textContent=({NotAllowedError:"Camera permission was blocked. Allow it from the address bar and try again.",NotFoundError:"No camera found.",NotReadableError:"Camera is in use by another app."})[e.name]||e.message;return}
+  video.srcObject=stream;await video.play();
+  if(video.videoWidth)$("stage").style.aspectRatio=video.videoWidth+"/"+video.videoHeight;
+  $("over").style.display="none";$("dot").classList.add("on");
+  if(!objd){try{await loadModels()}catch(e){console.error(e);$("status").textContent="Couldn't load the AI models (internet needed).";return}}
+  $("status").textContent="Live · detecting objects, face and hands";
+  requestAnimationFrame(loop);
+}
+$("cam").onclick=toggleCam;
+
+/* Drawing helpers (video is mirrored, canvas isn't, so flip x) */
+function tag(text,x,y,col,W){
+  ctx.font=`700 ${Math.max(14,W/48)}px "JetBrains Mono",monospace`;
+  const pad=6,h=Math.max(14,W/48)+pad*2,w=ctx.measureText(text).width+pad*2;
+  const ty=y-h<0?y:y-h;
+  ctx.fillStyle=col;ctx.fillRect(x,ty,w,h);
+  ctx.fillStyle="#04141a";ctx.textBaseline="middle";ctx.fillText(text,x+pad,ty+h/2);
+}
+function box(x,y,w,h,col,W){
+  ctx.strokeStyle=col;ctx.lineWidth=Math.max(3,W/320);ctx.strokeRect(x,y,w,h);
+  const c=Math.min(w,h)*.18;ctx.lineWidth=Math.max(5,W/200);ctx.beginPath();
+  [[x,y,1,1],[x+w,y,-1,1],[x,y+h,1,-1],[x+w,y+h,-1,-1]].forEach(([a,b,dx,dy])=>{ctx.moveTo(a+dx*c,b);ctx.lineTo(a,b);ctx.lineTo(a,b+dy*c)});
+  ctx.stroke();
+}
+
+/* Hand gesture from landmarks */
+const TIP=[8,12,16,20],PIP=[6,10,14,18];
+function gesture(h){
+  const ext=TIP.map((t,i)=>dist(h[t],h[0])>dist(h[PIP[i]],h[0])*1.1);
+  const thumb=dist(h[4],h[17])>dist(h[3],h[17])*1.1&&dist(h[4],h[5])>dist(h[3],h[5])*1.0;
+  const n=ext.filter(Boolean).length;
+  if(n===0&&thumb&&h[4].y<h[3].y&&h[4].y<h[5].y-.03)return["Thumbs up","Gesture recognition tracks 21 hand landmarks. Thumbs up = thumb tip above its joints while the other fingers are curled."];
+  if(n===0)return["Fist","All four fingertips are closer to the wrist than their middle joints, so the model reads them as curled."];
+  if(n===4)return["Open hand","All four fingertips are farther from the wrist than their joints. That's how fingers are counted from 21 landmark points."];
+  if(ext[0]&&!ext[1]&&!ext[2]&&!ext[3])return["Pointing","Only the index fingertip is extended. Apps use this kind of gesture as a touch-free cursor."];
+  if(ext[0]&&ext[1]&&!ext[2]&&!ext[3])return["Peace sign","Index and middle are extended, ring and pinky curled."];
+  return[n+" fingers","Counting fingers by comparing each fingertip to its middle joint."];
+}
+
+/* Reaction card: only appears when something is detected */
+const EMO={"cell phone":"📱","laptop":"💻","keyboard":"⌨️","mouse":"🖱️","tv":"🖥️","remote":"🎛️","book":"📖","cup":"☕","bottle":"🧴","clock":"🕒","scissors":"✂️","backpack":"🎒","chair":"🪑",
+"Smiling":"😄","Surprised":"😮","Winking":"😉","Eyes closed":"😌","Frowning":"☹️","Eyebrows raised":"🤨","Thumbs up":"👍","Fist":"✊","Open hand":"🖐️","Pointing":"☝️","Peace sign":"✌️"};
+let hit=null,hitT=0,shown=null;
+function showCard(h){
+  const now=performance.now(),card=$("rcard");
+  if(h){hit=h;hitT=now}else if(hit&&now-hitT>700)hit=null;
+  card.classList.toggle("hit",!!hit);
+  if(!hit){shown=null;return}
+  if(shown!==hit.name){
+    shown=hit.name;$("remo").textContent=EMO[hit.name]||"🔎";$("rname").textContent=nice(hit.name);$("rtext").textContent=hit.text;
+    card.classList.remove("pop");void card.offsetWidth;card.classList.add("pop");
+    if(!got.has(nice(hit.name))){got.add(nice(hit.name));renderDisc()}
+  }
+  $("rconf").textContent=Math.round(hit.conf*100)+"% confident · "+hit.kind;
+}
+
+/* Main loop */
+let lastTs=-1,fpsT=performance.now(),frames=0,fps=0;
+function loop(){
+  if(!stream)return;
+  if(canvas.width!==video.videoWidth){canvas.width=video.videoWidth;canvas.height=video.videoHeight}
+  const W=canvas.width,H=canvas.height;
+  if(video.readyState>=2&&video.currentTime!==lastTs){
+    lastTs=video.currentTime;const now=performance.now();
+    const t0=performance.now();
+    const od=objd.detectForVideo(video,now), hr=hands.detectForVideo(video,now), fr=face.detectForVideo(video,now);
+    const ms=performance.now()-t0;
+    frames++;if(now-fpsT>1000){fps=frames;frames=0;fpsT=now}
+    $("perf").textContent=`${fps} FPS · ${ms.toFixed(0)} ms/frame`;
+    ctx.clearRect(0,0,W,H);
+    let cand=null;
+
+    /* objects (people are ignored so the card only reacts to things you show) */
+    const found=[];
+    (od.detections||[]).forEach(d=>{
+      const c=d.categories[0],b=d.boundingBox,name=c.categoryName;
+      if(name==="person")return;
+      const col=colorOf(name),x=W-(b.originX+b.width),y=b.originY;
+      box(x,y,b.width,b.height,col,W);
+      tag(`${nice(name)} ${Math.round(c.score*100)}%`,x,y,col,W);
+      found.push({name,score:c.score,col});
+    });
+    found.sort((a,b)=>b.score-a.score);
+    if(found[0]){const f=found[0];cand={name:f.name,conf:f.score,kind:"object",text:INFO[f.name]?.[1]||`The network scored this ${Math.round(f.score*100)}% likely to be a "${f.name}" out of 80 trained categories.`}}
+    $("objs").innerHTML=found.map(f=>`<div class="row"><i style="background:${f.col}"></i><span>${nice(f.name)}</span><em class="mono">${Math.round(f.score*100)}%</em></div>`).join("");
+
+    /* face: boxed only when you actually make an expression */
+    let top="Neutral",bv=0;
+    const lm=fr.faceLandmarks?.[0];
+    if(lm){
+      const bs={};(fr.faceBlendshapes?.[0]?.categories||[]).forEach(c=>bs[c.categoryName]=c.score);
+      const g=n=>bs[n]||0;
+      const raw={
+        "Smiling":clamp(((g("mouthSmileLeft")+g("mouthSmileRight"))/2-.15)/.45),
+        "Surprised":clamp((g("jawOpen")-.2)/.35)*(.5+.5*clamp(((g("eyeWideLeft")+g("eyeWideRight"))/2)/.3)),
+        "Winking":clamp((Math.abs(g("eyeBlinkLeft")-g("eyeBlinkRight"))-.3)/.4),
+        "Eyes closed":clamp(((g("eyeBlinkLeft")+g("eyeBlinkRight"))/2-.45)/.35),
+        "Frowning":clamp(((g("mouthFrownLeft")+g("mouthFrownRight"))/2-.1)/.4),
+        "Eyebrows raised":clamp((g("browInnerUp")-.3)/.4)
+      };
+      raw.Neutral=clamp(1-Math.max(...Object.values(raw))*1.4);
+      EXPR.forEach(e=>ema[e]+=(raw[e]-ema[e])*.35);
+      EXPR.forEach(e=>{if(ema[e]>bv){bv=ema[e];top=e}});
+      if(top!=="Neutral"&&bv>.6){
+        let x0=1,x1=0,y0=1,y1=0;lm.forEach(p=>{const px=1-p.x;x0=Math.min(x0,px);x1=Math.max(x1,px);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)});
+        box(x0*W,y0*H,(x1-x0)*W,(y1-y0)*H,"#f472b6",W);
+        tag(`${top} ${Math.round(bv*100)}%`,x0*W,y0*H,"#f472b6",W);
+        if(!cand)cand={name:top,conf:bv,kind:"face",text:`The face model tracks 478 points and outputs 52 "blendshape" scores. ${top} is read from signals like mouth corners, jaw and eyelids. It detects facial movement, not true emotion.`};
+      }
+    }else EXPR.forEach(e=>ema[e]*=.8);
+    EXPR.forEach(e=>{const el=$("e_"+e.replace(/\s/g,""));el.querySelector("u").style.width=Math.round(ema[e]*100)+"%";el.querySelector("em").textContent=Math.round(ema[e]*100);el.classList.toggle("top",e===top&&bv>.6)});
+
+    /* hands: shown only for a recognised gesture */
+    (hr.landmarks||[]).forEach(raw=>{
+      const h=raw.map(p=>({x:1-p.x,y:p.y})),[gn,gt]=gesture(h);
+      if(gn.includes("fingers"))return;
+      let x0=1,x1=0,y0=1,y1=0;h.forEach(p=>{x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)});
+      const pad=.02;
+      box((x0-pad)*W,(y0-pad)*H,(x1-x0+2*pad)*W,(y1-y0+2*pad)*H,"#fbbf24",W);
+      tag(gn,(x0-pad)*W,(y0-pad)*H,"#fbbf24",W);
+      h.forEach((p,i)=>{ctx.beginPath();ctx.arc(p.x*W,p.y*H,i%4===0?W/180:W/260,0,7);ctx.fillStyle="#fff";ctx.fill()});
+      if(!cand)cand={name:gn,conf:.9,kind:"hand",text:gt};
+    });
+
+    showCard(cand);
+  }
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
